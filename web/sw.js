@@ -1,4 +1,4 @@
-const C='stockrun-v30';
+const C='stockrun-v32';
 const FALLBACK='<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><body style="background:#05060b;color:#fff;font:18px -apple-system,sans-serif;padding:40px 24px"><b>Loading...</b><p>No signal. Tap to try again.</p><script>document.body.onclick=function(){location.reload()};setTimeout(function(){location.reload()},4000)</script>';
 const SHELL=['./','./index.html','./style.css','./app.js','./config.js','./manifest.json','./icon-192.png'];
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(C).then(c=>Promise.all(SHELL.map(u=>fetch(u,{cache:'reload'}).then(r=>{if(r.ok&&r.status===200)return c.put(u,clean(r))}).catch(()=>{})))))});

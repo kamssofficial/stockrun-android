@@ -3,15 +3,15 @@ mkdir -p shots /tmp/upd1 /tmp/upd2
 Q=in.kamss.stockrun.qa
 rm -rf /tmp/upd1/* /tmp/upd2/*
 cp web/* /tmp/upd1/; cp web/* /tmp/upd2/
-echo "window.TESTV='v31';" > /tmp/upd2/config.js
-python3 mkver.py /tmp/upd2 31
+echo "window.TESTV='v99';" > /tmp/upd2/config.js
+python3 mkver.py /tmp/upd2 99
 ln -sfn /tmp/upd1 /tmp/upd
 (cd /tmp && python3 -m http.server 8088 --bind 0.0.0.0 --directory /tmp/upd > /tmp/srv.log 2>&1 &)
 sleep 1
 LOG=shots/results.txt; : > $LOG
 say(){ echo "$*" | tee -a $LOG; }
 shot(){ adb exec-out screencap -p > shots/$1.png; }
-ev(){ python3 .github/cdp.py $Q "$1" 2>&1 | tail -1; }
+ev(){ timeout 30 python3 .github/cdp.py $Q "$1" 2>&1 | tail -1; }
 net_off(){ adb shell svc wifi disable; adb shell svc data disable; sleep 2; }
 net_on(){ adb shell svc wifi enable; adb shell svc data enable; sleep 4; }
 launch(){ adb shell am force-stop $Q; adb shell am start -n $Q/in.kamss.stockrun.MainActivity >/dev/null; }
@@ -19,6 +19,7 @@ ROWS="document.querySelectorAll('#main .row').length"
 adb install -r StockRun-qa.apk
 adb shell pm clear $Q >/dev/null
 
+echo started > shots/started.txt
 say "== 1. NO NETWORK, first launch =="
 net_off
 say "reach host server while offline: $(adb shell 'ping -c1 -W2 10.0.2.2 >/dev/null 2>&1 && echo yes || echo no')"
@@ -38,7 +39,7 @@ say "rows: $(ev "$ROWS") | TESTV: $(ev "String(window.TESTV)") | marker: $(ev "l
 say "server saw version.json: $(grep -c version.json /tmp/srv.log)"
 shot 2-online-no-update
 
-say "== 3. ONLINE, new version 31 published =="
+say "== 3. ONLINE, new version 99 published =="
 ln -sfn /tmp/upd2 /tmp/upd
 launch; sleep 12
 say "TESTV after launch (hot swap): $(ev "String(window.TESTV)")"
@@ -57,10 +58,10 @@ net_on
 echo "window.TESTV='EVIL';" > /tmp/upd2/config.js
 python3 - <<'PY'
 import json
-m=json.load(open('/tmp/upd2/version.json'));m['v']=32;json.dump(m,open('/tmp/upd2/version.json','w'))
+m=json.load(open('/tmp/upd2/version.json'));m['v']=100;json.dump(m,open('/tmp/upd2/version.json','w'))
 PY
 launch; sleep 10
-say "TESTV (must stay v31): $(ev "String(window.TESTV)") | rows: $(ev "$ROWS")"
+say "TESTV (must stay v99): $(ev "String(window.TESTV)") | rows: $(ev "$ROWS")"
 
 say "== 6. signed RELEASE apk, no network =="
 net_off

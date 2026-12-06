@@ -202,7 +202,7 @@ function saveDelivery(){
  const t=dTotal(),p=num(draft.paid);if($('#save').classList.contains('dis'))return;
  const d=makeDelivery(draft.shopId,draft.date,draft.lines,p,'');
  draft={shopId:'',date:todayStr(),lines:[],paid:''};
- toast('Saved · '+inr(t)+(t-p>0?' · due '+inr(t-p):''));tab='hist';render();setTimeout(()=>deliverySheet(d.id),250)}
+ toast('Saved · '+inr(t)+(t-p>0?' · due '+inr(t-p):''));tab='deliver';render()}
 
 /* ---------- HISTORY ---------- */
 let hq='',hf='all';
@@ -210,31 +210,41 @@ function vHist(){
  const out=db.deliveries.filter(d=>!isVoid(d.id)).reduce((s,d)=>s+(totalOf(d)-paidOf(d.id)),0);
  const sales=db.deliveries.filter(d=>!isVoid(d.id)).reduce((s,d)=>s+totalOf(d),0);
  $('#main').innerHTML=`<div class="hd"><div><small class="syn"></small><h1>History</h1></div></div>
- <div class="sum glass"><div class="sm"><label>Total due</label><b style="color:${out>0?'var(--red)':'var(--green)'}">${inr(out)}</b></div></div>
- <div id="hl"></div>`;list()}
+ <div class="sum glass"><div class="sm"><label>Total due from all shops</label><b style="color:${out>0?'var(--red)':'var(--green)'}">${inr(out)}</b></div></div>
+ <div id="hl"></div><button class="btn ghost" id="bk" style="margin:18px 0 8px">Move data to another phone</button>`;$('#bk').onclick=backupSheet;list()}
+function backupSheet(){
+ const nd=db.deliveries.length,ns=db.shops.filter(s=>!s.gone).length;
+ openSheet(`<h2>Move my data</h2><div class="sub">This phone has ${nd} deliveries and ${ns} shops. Copy it, send it to yourself, paste it in the other app.</div>
+ <button class="btn" id="cp">Copy my data</button>
+ <div class="form glass" style="padding:12px 16px;margin-top:14px"><textarea id="pst" placeholder="Paste data here" style="width:100%;height:90px;border:0;background:transparent;font:inherit;font-size:16px;color:inherit;outline:0"></textarea></div>
+ <button class="btn ghost" id="rs" style="margin-top:12px">Restore from pasted data</button>`,sh=>{
+  const pst=sh.querySelector('#pst');
+  sh.querySelector('#cp').onclick=()=>{const s='SRDATA1:'+btoa(unescape(encodeURIComponent(JSON.stringify(db))));pst.value=s;pst.select();let ok=false;try{ok=document.execCommand('copy')}catch(e){}
+   if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(s).then(()=>toast('Copied. Paste it in a message to yourself.'),()=>toast(ok?'Copied':'Select the text and copy it'));else toast(ok?'Copied. Paste it in a message to yourself.':'Select the text and copy it')};
+  const rs=sh.querySelector('#rs');
+  rs.onclick=()=>{let d;try{let s=pst.value.replace(/\s+/g,'');if(s.indexOf('SRDATA1:')===0)s=s.slice(8);d=JSON.parse(decodeURIComponent(escape(atob(s))));if(!d||!Array.isArray(d.items)||!Array.isArray(d.deliveries))throw 0}catch(e){return toast('That is not StockRun data')}
+   rs.textContent='Replace this phone with '+d.deliveries.length+' deliveries? Tap again';rs.onclick=()=>{try{localStorage.setItem('stockrun_prev',localStorage.getItem(LS)||'')}catch(e){}d.dirty=true;localStorage.setItem(LS,JSON.stringify(d));location.reload()}}})}
 function list(){
  const q=hq.trim().toLowerCase();let ev=[];
- if(hf!=='stk')for(const d of db.deliveries){const v=isVoid(d.id);if(hf==='due'&&(v||totalOf(d)-paidOf(d.id)<=0))continue;ev.push({k:'d',ts:d.ts,date:d.date,d,v})}
+ if(hf!=='stk')for(const d of db.deliveries){const v=isVoid(d.id);if(v)continue;if(hf==='due'&&totalOf(d)-paidOf(d.id)<=0)continue;ev.push({k:'d',ts:d.ts,date:d.date,d,v})}
  
  if(hf==='all'||hf==='stk')ev=ev.filter(e=>true);
  if(q)ev=ev.filter(e=>e.k==='d'?(shopOf(e.d).toLowerCase().includes(q)||e.d.lines.some(l=>iname(l.itemId,l.name).toLowerCase().includes(q))):(iname(e.m.itemId,e.m.name).toLowerCase().includes(q)));
  ev.sort((a,b)=>(b.date+b.ts)<(a.date+a.ts)?-1:1);
  const box=$('#hl');if(!ev.length){box.innerHTML=emptyBox('hist',q?'No match':'No deliveries yet','Deliveries will show here, newest first.');return}
- let html='',cur='';
- for(const e of ev){if(e.date!==cur){if(cur)html+='</div>';cur=e.date;html+=`<div class="day">${dlabel(cur)}</div><div class="list glass">`}
-  if(e.k==='d'){const d=e.d,t=totalOf(d),due=r2(t-paidOf(d.id));html+=`<div class="row" data-d="${d.id}" style="${e.v?'opacity:.5':''}"><div class="av" style="background:${col(shopOf(d))}">${esc(shopOf(d)[0].toUpperCase())}</div><div class="m"><div class="t">${esc(shopOf(d))}</div><div class="s">${esc(d.lines.map(l=>l.qty+' '+iname(l.itemId,l.name)).join(', '))}</div></div><div class="r"><b>${inr(t)}</b>${e.v?'<span class="pill a">Cancelled</span>':due>0?`<span class="pill r">Due ${inr(due)}</span>`:'<span class="pill g">Paid</span>'}</div></div>`}
+ let html='',cur='';const dd={};ev.forEach(e=>{if(e.k==='d'){const x=r2(totalOf(e.d)-paidOf(e.d.id));if(x>0)dd[e.date]=r2((dd[e.date]||0)+x)}});
+ for(const e of ev){if(e.date!==cur){if(cur)html+='</div>';cur=e.date;html+=`<div class="day" style="display:flex;justify-content:space-between"><span>${dlabel(cur)}</span>${dd[cur]?`<span style="color:var(--red);text-transform:none">Due ${inr(dd[cur])}</span>`:''}</div><div class="list glass">`}
+  if(e.k==='d'){const d=e.d,t=totalOf(d),due=r2(t-paidOf(d.id));html+=`<div class="row" data-d="${d.id}" style="${e.v?'opacity:.5':''}"><div class="av" style="background:${col(shopOf(d))}">${esc(shopOf(d)[0].toUpperCase())}</div><div class="m"><div class="t">${esc(shopOf(d))}</div><div class="s">${esc(d.lines.map(l=>l.qty+' '+iname(l.itemId,l.name)).join(', '))}</div></div><div class="r"><b>${inr(t)}</b>${due>0?`<span class="pill r">Due ${inr(due)}</span>`:'<span class="pill g">Paid</span>'}</div></div>`}
   else{const m=e.m;html+=`<div class="row" style="cursor:default"><div class="av" style="background:${m.type==='purchase'?'linear-gradient(145deg,#18b39a,#0c7a69)':'linear-gradient(145deg,#ee9220,#b25f00)'}">${m.type==='purchase'?'+':'±'}</div><div class="m"><div class="t">${esc(iname(m.itemId,m.name))}</div><div class="s">${m.type==='purchase'?'Stock added':'Count corrected'}</div></div><div class="r"><b>${m.qty>0?'+':''}${r2(m.qty)}</b></div></div>`}}
  box.innerHTML=html+'</div>';box.querySelectorAll('[data-d]').forEach(r=>r.onclick=()=>deliverySheet(r.dataset.d))}
 function deliverySheet(id){
  const d=db.deliveries.find(x=>x.id===id);if(!d)return;const v=isVoid(id),t=totalOf(d),paid=paidOf(id),due=r2(t-paid);
  const pays=db.payments.filter(p=>p.deliveryId===id).map(p=>`<div class="kv"><span>${dlabel(p.date)}</span><b>${inr(p.amount)}</b></div>`).join('');
- openSheet(`<h2>${esc(shopOf(d))}</h2><div class="sub">${dfull(d.date)}${v?' · cancelled':''}</div>
+ openSheet(`<h2>${esc(shopOf(d))}</h2><div class="sub">${dfull(d.date)}</div>
  <div class="form glass" style="padding:4px 16px">${d.lines.map(l=>`<div class="kv"><span>${l.qty} ${esc(l.unit)} ${esc(iname(l.itemId,l.name))} × ${inr(l.price)}</span><b>${inr(l.qty*l.price)}</b></div>`).join('')}<div class="kv"><span style="color:var(--ink)">Total</span><b style="font-size:19px">${inr(t)}</b></div></div>
  <div class="day">Money</div><div class="form glass" style="padding:4px 16px">${pays||'<div class="kv"><span>Nothing received yet</span><b>AED 0</b></div>'}<div class="kv"><span>Received</span><b style="color:var(--green)">${inr(paid)}</b></div><div class="kv"><span>Still due</span><b style="color:${due>0?'var(--red)':'var(--green)'}">${inr(due)}</b></div></div>
- ${!v&&due>0?`<div class="gap"></div><div class="form glass">${field('pa','Received','n','0',due,'AED')}</div><div class="gap"></div><button class="btn" id="pay">Record payment</button>`:''}
- ${!v?`<div class="gap"></div><button class="btn ghost" id="vd" style="color:var(--red)">Cancel this delivery</button>`:''}`,sh=>{
-  const pb=sh.querySelector('#pay');if(pb)pb.onclick=()=>{const a=num(sh.querySelector('#pa').value);if(a<=0)return toast('Enter an amount');if(a>due+.001)return toast('That is more than the amount due');pay(id,a,todayStr());closeSheet();toast('Payment saved');render()};
-  const vb=sh.querySelector('#vd');if(vb)vb.onclick=()=>{vb.textContent='Tap again to cancel and put the stock back';vb.onclick=()=>{voidDelivery(id);closeSheet();toast('Cancelled, stock restored');render()}}})}
+ ${due>0?`<div class="gap"></div><div class="form glass">${field('pa','Received now','n','up to '+due,'','AED')}</div><div class="gap"></div><button class="btn" id="pay">Record</button>`:''}`,sh=>{
+  const pb=sh.querySelector('#pay');if(pb)pb.onclick=()=>{const a=num(sh.querySelector('#pa').value);if(a<=0)return toast('Enter an amount');if(a>due+.001)return toast('That is more than the amount due');pay(id,a,todayStr());closeSheet();toast('Recorded');render()};})}
 
 function boot(){try{Sync.init();render()}catch(e){console.error(e);const m=document.getElementById('main');if(m)m.innerHTML='<div style="padding:40px 24px;color:#fff;font-size:18px"><b>Something went wrong.</b><br><br>Your data is safe on this phone.<br><br><small style="color:#aab">'+String(e&&e.message||e).replace(/[<>&]/g,'')+'</small></div>'}}
 boot();window.__srOK=1;try{sessionStorage.removeItem('srr')}catch(e){}
