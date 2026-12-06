@@ -70,3 +70,4 @@ adb shell am force-stop in.kamss.stockrun
 adb shell am start -n in.kamss.stockrun/.MainActivity >/dev/null; sleep 7
 shot 6-release-offline
 adb shell dumpsys window | grep -E "mCurrentFocus" >> $LOG
+pkill -f "http.server 8088" || true
