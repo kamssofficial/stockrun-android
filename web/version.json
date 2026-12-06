@@ -1,0 +1,13 @@
+{
+ "v": 30,
+ "files": {
+  "index.html": "6cc69c5e57130d0df41165a3669e539b29347bd4f951a7b662b0b5ad4a8cc459",
+  "style.css": "8a085e17b2b52c4cc2c4694f3b6866517812f63eca7ae43d52a7a8446793f22a",
+  "app.js": "f6dba2b4853a3f614371a087bee7700d7f4b488ee2d434318e63afa4c3716aef",
+  "config.js": "50aa27752c9d2662af2fac00415c65ddf22dab239bb0fd3c5bb31cfe66b50cb5",
+  "manifest.json": "b34cdb32ab8b5c97eea5023e7c0fdf854d9ed66091fa28ec29bcfc8b6014d81d",
+  "icon-192.png": "8defad726f38c5a223a5a375ae297482d789e7eb009aad5cc9815d7f28c7b95a",
+  "icon-512.png": "0411d71bf8306268dd00f926793b6145fffb471ee6b497e611563956fcc17ac6",
+  "icon-maskable.png": "d3f865ab5a32487f6c6ace165d9faa3d96f518ae9e675479a366ee6c119fda3e"
+ }
+}

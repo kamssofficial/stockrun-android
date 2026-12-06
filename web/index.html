@@ -1,0 +1,13 @@
+<!doctype html><html lang="en" style="background:#05060b"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#05060b"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="StockRun">
+<link rel="manifest" href="manifest.json?v=14"><link rel="apple-touch-icon" href="icon-192.png"><link rel="icon" href="icon-192.png">
+<title>StockRun</title><script>(function(){function ov(){try{document.body.insertAdjacentHTML('beforeend','<div style="position:fixed;inset:0;background:#05060b;color:#fff;font:18px -apple-system,sans-serif;padding:60px 24px;z-index:99" onclick="location.reload()"><b>Still loading...</b><br><br>Slow signal. Tap to try again.</div>')}catch(e){}}
+setTimeout(function(){if(window.__srOK)return;
+fetch('app.js?chk='+Date.now(),{cache:'no-store'}).then(function(r){if(!r.ok)throw 0;return r.text()}).then(function(t){if(window.__srOK)return;if(!t||t.length<1000)throw 0;
+try{if(sessionStorage.getItem('srr')){ov();return}sessionStorage.setItem('srr','1')}catch(e){}
+(navigator.serviceWorker&&navigator.serviceWorker.getRegistrations?navigator.serviceWorker.getRegistrations().then(function(r){return Promise.all(r.map(function(x){return x.unregister()}))}):Promise.resolve()).then(function(){return window.caches?caches.keys().then(function(k){return Promise.all(k.map(function(x){return caches.delete(x)}))}):0}).catch(function(){}).then(function(){location.replace(location.pathname+'?r='+Date.now())})}).catch(function(){if(!window.__srOK)ov()})},15000)})()</script><link rel="stylesheet" href="style.css"></head>
+<body style="background:#05060b"><div class="bg"><i></i><i></i><i></i></div><div id="app"><div class="scroll" id="main"></div></div>
+<nav class="tabs glass" id="tabs"></nav><div id="layer"></div><div class="toast glass" id="toast"></div>
+<script src="config.js"></script><script src="app.js"></script></body></html>
